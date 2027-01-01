@@ -11,12 +11,16 @@ the recovery part, so the result fits the ROM's kernel, be it 5.4 or 6.18.
 
 It also gives TWRP the ROM's OS version and security patch levels. Keymaster
 binds the encryption keys to them: with lower ones /data can't be decrypted.
+
+With --stage it makes the recovery files for a ROM build that puts TWRP into
+its own vendor_boot, instead of changing an image.
 """
 
 import argparse
 import gzip
 import os
 import shutil
+import stat
 import struct
 import subprocess
 import sys
@@ -213,33 +217,68 @@ def add_footer(path):
                     '--partition_size', str(PARTITION_SIZE)], check=True)
 
 
+def stage(entries, directory):
+    """Write the entries as files. Their owner and mode don't matter much,
+    mkbootfs sets them."""
+    if os.path.lexists(directory) and os.listdir(directory):
+        die(f'{directory} is not empty')
+    os.makedirs(directory, exist_ok=True)
+    # Sorted, so directories come before what they contain
+    for name in sorted(entries):
+        fields, content = entries[name]
+        mode = fields[1]
+        path = os.path.join(directory, name)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        if stat.S_ISDIR(mode):
+            os.makedirs(path, exist_ok=True)
+        elif stat.S_ISLNK(mode):
+            os.symlink(content.decode(), path)
+        elif stat.S_ISREG(mode):
+            with open(path, 'wb') as file:
+                file.write(content)
+            os.chmod(path, stat.S_IMODE(mode) | 0o600)
+        else:
+            die(f'{name} is neither a file, a directory nor a link')
+
+
 def main():
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('rom', help="the installed ROM's vendor_boot.img")
+    parser.add_argument('rom', help="the installed ROM's vendor_boot.img, or "
+                        "with --stage the ROM build's recovery/root")
     parser.add_argument('twrp', nargs='?',
                         default=os.path.join(
                             TOP, 'out/target/product/redwood/vendor_ramdisk.img'),
                         help='the built vendor_ramdisk.img (default: %(default)s)')
     parser.add_argument('-o', '--output', default='twrp-vendor_boot.img')
+    parser.add_argument('--stage', metavar='DIR',
+                        help='write the recovery files to this directory')
     for name, prop in (('release', PROPS[0]), ('patch', PROPS[1]),
                        ('vendor-patch', PROPS[2])):
         parser.add_argument(f'--{name}', help=f'override {prop}')
     args = parser.parse_args()
 
-    for path in (args.rom, args.twrp):
+    rom_image = args.rom
+    if args.stage:
+        rom_image = os.path.join(args.rom, 'prop.default')
+    for path in (rom_image, args.twrp):
         if not os.path.isfile(path):
             die(f'{path} does not exist')
-        if os.path.exists(args.output) and os.path.samefile(path, args.output):
+        if not args.stage and os.path.exists(args.output) and os.path.samefile(path, args.output):
             die(f'refusing to overwrite the input {path}')
 
-    rom = read_vendor_boot(args.rom)
-    kind, rom_cpio = decompress(rom['ramdisk'])
-    rom_files = read_cpio(rom_cpio)
-    if not any(name.endswith('/fstab.default') for name in rom_files):
-        die(f'{args.rom} has no first stage fstab, it is not the image of a ROM')
-    if 'system/bin/twrp' in rom_files:
-        die(f'{args.rom} already has TWRP, use the one from the ROM')
+    if args.stage:
+        with open(rom_image, encoding='utf-8') as file:
+            rom_props = file.read()
+    else:
+        rom = read_vendor_boot(args.rom)
+        kind, rom_cpio = decompress(rom['ramdisk'])
+        rom_files = read_cpio(rom_cpio)
+        if not any(name.endswith('/fstab.default') for name in rom_files):
+            die(f'{args.rom} has no first stage fstab, it is not the image of '
+                'a ROM')
+        # A ROM built with TWRP has these too, so its TWRP can be replaced
+        rom_props = rom_files.get('prop.default', (None, b''))[1].decode()
 
     with open(args.twrp, 'rb') as file:
         twrp_files = read_cpio(decompress(file.read())[1])
@@ -248,7 +287,6 @@ def main():
         if needed not in twrp_files:
             die(f'{args.twrp} has no {needed}, it is not a TWRP ramdisk')
 
-    rom_props = rom_files.get('prop.default', (None, b''))[1].decode()
     overrides = (args.release, args.patch, args.vendor_patch)
     values = {}
     for name, override in zip(PROPS, overrides):
@@ -256,10 +294,15 @@ def main():
         if not values[name]:
             die(f"{args.rom} doesn't tell {name}, pass it, see --help")
 
+    recovery = {n: e for n, e in twrp_files.items() if not in_rom_dirs(n)}
+    set_props(recovery, values)
+    if args.stage:
+        stage(recovery, args.stage)
+        return
+
     merged = {n: e for n, e in rom_files.items() if in_rom_dirs(n)}
     kept = len(merged)
-    merged.update({n: e for n, e in twrp_files.items() if not in_rom_dirs(n)})
-    set_props(merged, values)
+    merged.update(recovery)
 
     cpio = write_cpio(merged)
     image = build_image(rom, kind, cpio)

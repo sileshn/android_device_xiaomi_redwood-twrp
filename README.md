@@ -12,6 +12,8 @@ Redwood has no recovery partition: recovery shares the ramdisk in `vendor_boot` 
 
 The image only fits the ROM build it was made from. Make a new one after each ROM update, which overwrites `vendor_boot` anyway.
 
+A ROM can also have TWRP in its own `vendor_boot`, so updates keep it: build the ROM from `android_device_xiaomi_redwood` with `TARGET_USES_TWRP=true` exported. It takes TWRP from this tree's build output.
+
 ## Build
 
 ```bash
