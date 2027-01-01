@@ -2,6 +2,28 @@
 
 For Android 17 ROMs, based on [TWRP-Test](https://github.com/TWRP-Test/platform_manifest_twrp_aosp)'s `twrp-16.0`, the newest TWRP base there is.
 
+TWRP-Test's new interface calls itself YARP:
+
+<img src="images/twrp.gif" alt="The pages of TWRP on redwood" width="270">
+
+## Disclaimer
+
+**You use this at your own risk.** Flashing a recovery, and what you do in it, can go wrong. Among other things it can lead to:
+
+- a phone that doesn't boot, boots over and over or only starts in fastboot
+- the loss of everything on internal storage, for example with Format Data or a failed decryption
+- backups that are incomplete or can't be restored
+- a voided warranty, or banking and other apps that refuse to run on an unlocked phone
+
+I'm not responsible for bricked phones, lost data or any other damage that comes from using this tree, its tools or images built from it. It comes without any warranty.
+
+Before you start:
+
+- copy everything you can't lose to another device; a TWRP backup on the phone itself is not enough
+- keep the `vendor_boot.img` of your ROM at hand, flashing it from fastboot brings back the ROM's recovery
+- only use this on redwood, with an unlocked bootloader
+- if you don't understand a step, ask before you do it
+
 ## How it works
 
 Redwood has no recovery partition: recovery shares the ramdisk in `vendor_boot` with the kernel modules and the files a normal boot needs. So this tree has no kernel and only builds that ramdisk. `tools/mktwrp.py` then puts it into the `vendor_boot.img` of the ROM you run:
