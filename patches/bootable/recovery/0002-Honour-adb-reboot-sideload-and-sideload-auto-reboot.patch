@@ -1,0 +1,45 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Silesh K Nair <sileshn@gmail.com>
+Date: Fri, 1 Jan 2027 05:41:20 +0000
+Subject: [PATCH 2/3] Honour adb reboot sideload and sideload-auto-reboot
+
+TWRP ignored both and showed its home page, so scripts that go on with adb
+wait-for-sideload waited forever. Start the sideload right away, without
+asking for the password, and reboot after a successful one when asked to.
+---
+ startup/startup_args.cpp | 8 ++++++++
+ startup/startup_args.hpp | 2 ++
+ 2 files changed, 10 insertions(+)
+
+diff --git a/startup/startup_args.cpp b/startup/startup_args.cpp
+index 34cb650..f332774 100755
+--- a/startup/startup_args.cpp
++++ b/startup/startup_args.cpp
+@@ -90,6 +90,14 @@ bool StartupArgs::ProcessRecoveryArgs(const std::vector<std::string>& args, cons
+     if (!OpenRecoveryScript::Insert_ORS_Command("wipe data\n")) return false;
+   } else if (arg.starts_with(kWipeCache)) {
+     if (!OpenRecoveryScript::Insert_ORS_Command("wipe cache\n")) return false;
++  } else if (arg == kSideload || arg == kSideloadAutoReboot) {
++    // adb reboot sideload / sideload-auto-reboot. The zip comes over USB, so don't
++    // wait for a password.
++    skip_decryption_ = true;
++    if (!OpenRecoveryScript::Insert_ORS_Command("sideload")) return false;
++    // Only reached when the sideload succeeded, so that an error stays on the screen
++    if (arg == kSideloadAutoReboot && !OpenRecoveryScript::Insert_ORS_Command("reboot"))
++      return false;
+   } else if (arg.starts_with(kNandroid)) {
+     DataManager::SetValue(TW_BACKUP_NAME, gui2_console::text("auto_generate"));
+     if (!OpenRecoveryScript::Insert_ORS_Command("backup BSDCAE\n")) return false;
+diff --git a/startup/startup_args.hpp b/startup/startup_args.hpp
+index 22eec8e..64bfe61 100755
+--- a/startup/startup_args.hpp
++++ b/startup/startup_args.hpp
+@@ -31,6 +31,8 @@ public:
+   static constexpr std::string_view kWipeData = "--wipe_data";
+   static constexpr std::string_view kSendIntent = "--send_intent";
+   static constexpr std::string_view kFastboot = "--fastboot";
++  static constexpr std::string_view kSideload = "--sideload";
++  static constexpr std::string_view kSideloadAutoReboot = "--sideload_auto_reboot";
+   static constexpr std::string_view kNandroid = "--nandroid";
+   static constexpr std::string_view kRescueParty = "--prompt_and_wipe_data";
+ 

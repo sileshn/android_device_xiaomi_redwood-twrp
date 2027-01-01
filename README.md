@@ -54,6 +54,10 @@ To go back, flash the ROM's own `vendor_boot.img` the same way.
 
 They go to `Backups` on internal storage instead of `TWRP`, which apps look for as a sign of root. That is a patch for `bootable/recovery`, in `patches/`. TWRP can also rename the folder in its settings, but that is lost with Format Data.
 
+## Sideload
+
+`adb reboot sideload` and `adb reboot sideload-auto-reboot` go straight to the sideload, as in Lineage recovery. The latter reboots when it succeeded.
+
 ## Credits
 
 - [brigudav](https://github.com/brigudav/android_device_xiaomi_redwood_twrp): the first redwood TWRP tree and its set of crypto blobs

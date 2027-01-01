@@ -1,0 +1,65 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Silesh K Nair <sileshn@gmail.com>
+Date: Fri, 1 Jan 2027 05:41:20 +0000
+Subject: [PATCH 3/3] Don't repack a vendor_boot with a v3 header
+
+Its only ramdisk also has the kernel modules and first stage files of the
+installed system. Install Recovery Ramdisk and Reflash TWRP replace them
+with the ones of another build, or none, and Install Kernel writes a boot
+image to vendor_boot, so the device may not boot afterwards. Reflash TWRP
+was hidden for this already: hide the others too, and refuse in the
+repacker.
+---
+ gui2/backend/twrp_tools_backend.cpp | 6 +++---
+ partitionmanager.cpp                | 3 ++-
+ twrpRepacker.cpp                    | 5 ++++-
+ 3 files changed, 9 insertions(+), 5 deletions(-)
+
+diff --git a/gui2/backend/twrp_tools_backend.cpp b/gui2/backend/twrp_tools_backend.cpp
+index 2833867..ad55950 100644
+--- a/gui2/backend/twrp_tools_backend.cpp
++++ b/gui2/backend/twrp_tools_backend.cpp
+@@ -350,10 +350,10 @@ tool_availability twrp_tools_backend::availability() {
+   result.merge_snapshots = flag(TW_VIRTUAL_AB_ENABLED);
+   result.disable_avb2 = true;
+   result.fix_contexts = flag(TW_HAS_DATA_MEDIA);
+-  const bool repack = flag("tw_has_boot_slots") && flag("tw_has_repack_tools");
++  const bool repack = flag("tw_has_boot_slots") && flag("tw_has_repack_tools") &&
++                      !flag("tw_is_vendor_boot_header_v3");
+   result.install_ramdisk = repack && flag("tw_include_install_recovery_ramdisk");
+-  result.reflash_twrp =
+-      repack && !flag("tw_no_flash_current_twrp") && !flag("tw_is_vendor_boot_header_v3");
++  result.reflash_twrp = repack && !flag("tw_no_flash_current_twrp");
+   result.install_kernel = repack;
+   result.unmap_super_devices = flag("tw_is_super");
+   result.sideload = flag(TW_HAS_DATA_MEDIA);
+diff --git a/partitionmanager.cpp b/partitionmanager.cpp
+index e6e8797..d6f4e25 100755
+--- a/partitionmanager.cpp
++++ b/partitionmanager.cpp
+@@ -2534,7 +2534,8 @@ void TWPartitionManager::GetPartitionList(const std::string& list_type,
+     }
+     if (DataManager::GetIntValue("tw_has_repack_tools") != 0 &&
+         DataManager::GetIntValue("tw_has_boot_slots") != 0 &&
+-        DataManager::GetIntValue("tw_include_install_recovery_ramdisk") != 0) {
++        DataManager::GetIntValue("tw_include_install_recovery_ramdisk") != 0 &&
++        DataManager::GetIntValue("tw_is_vendor_boot_header_v3") != 1) {
+ #ifdef BOARD_MOVE_RECOVERY_RESOURCES_TO_VENDOR_BOOT
+       const std::string dest_partition = "/vendor_boot";
+ #else
+diff --git a/twrpRepacker.cpp b/twrpRepacker.cpp
+index f2f842f..c437d9f 100755
+--- a/twrpRepacker.cpp
++++ b/twrpRepacker.cpp
+@@ -159,7 +159,10 @@ bool twrpRepacker::Repack_Image_And_Flash(const std::string& Target_Image, const
+ 			ramdisk_cpio = "vendor_ramdisk/recovery.cpio";
+ 			LOGINFO("Vendor_boot with v4 header\n");
+ 		} else {
+-			LOGINFO("Vendor_boot with v3 header\n");
++			// There's a single ramdisk, with the kernel modules and first stage files
++			// of the installed system in it. None of the repack types keeps those.
++			LOGERR("Can't replace only the recovery in this vendor_boot, flash a whole image instead\n");
++			return false;
+ 		}
+ 	#else
+ 		// we shouldn't reach here, because of the code in twrpRepacker::Flash_Current_Twrp(); but if we do, then handle it
