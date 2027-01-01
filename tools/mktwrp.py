@@ -36,6 +36,7 @@ RAMDISK_SIZE_OFFSET = 24
 
 LZ4_LEGACY = b'\x02\x21\x4c\x18'
 GZIP = b'\x1f\x8b'
+XZ = b'\xfd7zXZ\0'
 CPIO = b'070701'
 
 # Parts of the vendor ramdisk that belong to the ROM's kernel and first stage
@@ -75,11 +76,24 @@ def run_lz4(args, data):
     return result.stdout
 
 
+def run_xz(data):
+    # Not Python's lzma: the Python that Android builds with doesn't have it
+    path = os.environ.get('XZ') or shutil.which('xz')
+    if not path:
+        die('no xz found, install it or set XZ to its path')
+    result = subprocess.run([path, '-d', '-c'], input=data, capture_output=True)
+    if result.returncode:
+        die(f'xz failed: {result.stderr.decode().strip()}')
+    return result.stdout
+
+
 def decompress(data):
     if data.startswith(LZ4_LEGACY):
         return 'lz4', run_lz4(['-d', '-c'], data)
     if data.startswith(GZIP):
         return 'gzip', gzip.decompress(data)
+    if data.startswith(XZ):
+        return 'xz', run_xz(data)
     if data.startswith(CPIO):
         return 'none', data
     die(f'unknown ramdisk compression: {data[:4].hex()}')
@@ -250,6 +264,8 @@ def main():
                         default=os.path.join(
                             TOP, 'out/target/product/redwood/vendor_ramdisk.img'),
                         help='the built vendor_ramdisk.img (default: %(default)s)')
+    parser.add_argument('--ramdisk', metavar='FILE',
+                        help='the same, for when more arguments follow')
     parser.add_argument('-o', '--output', default='twrp-vendor_boot.img')
     parser.add_argument('--stage', metavar='DIR',
                         help='write the recovery files to this directory')
@@ -257,6 +273,7 @@ def main():
                        ('vendor-patch', PROPS[2])):
         parser.add_argument(f'--{name}', help=f'override {prop}')
     args = parser.parse_args()
+    args.twrp = args.ramdisk or args.twrp
 
     rom_image = args.rom
     if args.stage:
