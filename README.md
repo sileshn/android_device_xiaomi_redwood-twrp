@@ -21,6 +21,9 @@ repo sync -c -j8 --no-tags
 
 # This tree goes to device/xiaomi/redwood
 
+# After each sync
+device/xiaomi/redwood/patches/apply.sh
+
 export ALLOW_MISSING_DEPENDENCIES=true
 . build/envsetup.sh
 lunch twrp_redwood-bp2a-eng
@@ -46,6 +49,10 @@ fastboot reboot recovery
 ```
 
 To go back, flash the ROM's own `vendor_boot.img` the same way.
+
+## Backups
+
+They go to `Backups` on internal storage instead of `TWRP`, which apps look for as a sign of root. That is a patch for `bootable/recovery`, in `patches/`. TWRP can also rename the folder in its settings, but that is lost with Format Data.
 
 ## Credits
 

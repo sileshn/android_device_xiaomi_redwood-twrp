@@ -9,6 +9,12 @@ ALLOW_MISSING_DEPENDENCIES := true
 BUILD_BROKEN_DUP_RULES := true
 BUILD_BROKEN_ELF_PREBUILT_PRODUCT_COPY_FILES := true
 
+# Patches for the TWRP source. repo sync drops them, and without them TWRP
+# would keep its backups in /sdcard/TWRP, which apps check for.
+ifeq ($(shell grep -s 'define TW_RECOVERY_NAME  *"Backups"' bootable/recovery/variables.h),)
+$(error bootable/recovery is not patched, run $(DEVICE_PATH)/patches/apply.sh)
+endif
+
 # A/B
 AB_OTA_UPDATER := true
 AB_OTA_PARTITIONS := \

@@ -1,0 +1,82 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Silesh K Nair <sileshn@gmail.com>
+Date: Fri, 1 Jan 2027 05:18:07 +0000
+Subject: [PATCH] Use Backups as the default folder on internal storage
+
+Apps can see that /sdcard/TWRP exists, even without storage permission, and
+take it as a sign of root. So keep backups in /sdcard/Backups. The folder
+settings had the old name hardcoded, and would have brought it back with
+Restore Default: use the define there too.
+---
+ gui2/gui2.cpp    | 9 +++++----
+ gui2/i18n/en.cpp | 2 +-
+ variables.h      | 2 +-
+ 3 files changed, 7 insertions(+), 6 deletions(-)
+
+diff --git a/gui2/gui2.cpp b/gui2/gui2.cpp
+index e885816..80923d8 100644
+--- a/gui2/gui2.cpp
++++ b/gui2/gui2.cpp
+@@ -43,6 +43,7 @@
+ #include "gui2/console/messages.h"
+ #include "i18n/i18n.h"
+ #include "lvgl.h"
++#include "variables.h"
+ #include "pages/action_definitions.h"
+ #include "pages/action_page.h"
+ #include "pages/advanced_page.h"
+@@ -5154,16 +5155,16 @@ static void tool_input_accept_cb(void*) {
+ static void twrp_folder_default_event_cb(lv_event_t* event) {
+   if (lv_event_get_code(event) != LV_EVENT_CLICKED || !accept_click(event) || tools == nullptr)
+     return;
+-  if (tools->path_exists(tools->storage_path() + "/TWRP")) {
++  if (tools->path_exists(tools->storage_path() + TW_DEFAULT_RECOVERY_FOLDER)) {
+     show_tool_input_error(strings().folder_exists);
+     return;
+   }
+-  confirm_twrp_folder("TWRP");
++  confirm_twrp_folder(TW_RECOVERY_NAME);
+ }
+ 
+ static void show_tool_input_page(page_transition transition) {
+   const bool rename = tool_input_mode == tool_input_kind::RENAME_BACKUP;
+-  const std::string folder = tools == nullptr ? std::string("/TWRP") : tools->twrp_folder();
++  const std::string folder = tools == nullptr ? std::string(TW_DEFAULT_RECOVERY_FOLDER) : tools->twrp_folder();
+   tool_input_summary = rename ? page_state.restore_name : twrp_folder_summary();
+   create_page_scaffold(page_kind::TOOL_INPUT, false,
+                        rename ? strings().rename_backup : strings().twrp_folder_title,
+@@ -5185,7 +5186,7 @@ static void show_tool_input_page(page_transition transition) {
+   if (!rename) {
+     options.note_text = strings().twrp_folder_hint;
+     // Legacy offers the way back only once the folder was renamed.
+-    if (folder != "/TWRP") {
++    if (folder != TW_DEFAULT_RECOVERY_FOLDER) {
+       options.action_title = strings().restore_default_folder;
+       options.action_detail = strings().restore_default_folder_detail;
+       options.action_callback = twrp_folder_default_event_cb;
+diff --git a/gui2/i18n/en.cpp b/gui2/i18n/en.cpp
+index 2d1dc3f..808831f 100644
+--- a/gui2/i18n/en.cpp
++++ b/gui2/i18n/en.cpp
+@@ -340,7 +340,7 @@ extern const language_pack kEnglish = {
+   "Use letters and digits only",
+   "A folder with that name already exists!",
+   "Restore Default",
+-  "Back to TWRP",
++  "Back to the default name",
+   "Change the TWRP folder to %s? This cannot be undone!",
+   "Changing TWRP folder...",
+   "TWRP folder changed",
+diff --git a/variables.h b/variables.h
+index e95e017..98d5296 100755
+--- a/variables.h
++++ b/variables.h
+@@ -24,7 +24,7 @@
+ 
+ #define TW_PERSIST_DIR              TW_PERSIST_ROOT "/TWRP"
+ #define TW_SETTINGS_FILE            ".twrp_settings"
+-#define TW_RECOVERY_NAME            "TWRP"
++#define TW_RECOVERY_NAME            "Backups"
+ #define TW_DEFAULT_RECOVERY_FOLDER  "/" TW_RECOVERY_NAME
+ #define TW_STORAGE_PATH             "/data/recovery/"
+ #define TW_USE_COMPRESSION_VAR      "tw_use_compression"
