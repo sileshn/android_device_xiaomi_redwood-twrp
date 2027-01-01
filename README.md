@@ -14,24 +14,31 @@ The image only fits the ROM build it was made from. Make a new one after each RO
 
 A ROM can also have TWRP in its own `vendor_boot`, so updates keep it: build the ROM from `android_device_xiaomi_redwood` with `TARGET_USES_TWRP=true` exported. It takes TWRP from this tree's build output.
 
-## Build
+## Sync
+
+`repo` has to be installed, and git needs your name and email for the patches.
 
 ```bash
 mkdir -p ~/android/twrp && cd ~/android/twrp
 repo init --depth=1 -u https://github.com/TWRP-Test/platform_manifest_twrp_aosp.git -b twrp-16.0
-repo sync -c -j8 --no-tags
+repo sync -c -j$(nproc) --no-clone-bundle --no-tags
 
-# This tree goes to device/xiaomi/redwood
+git clone -b twrp-16.0 https://github.com/sileshn/android_device_xiaomi_redwood-twrp device/xiaomi/redwood
 
-# After each sync
+# After each repo sync, which drops them
 device/xiaomi/redwood/patches/apply.sh
+```
 
+## Build
+
+```bash
+cd ~/android/twrp
 . build/envsetup.sh
 lunch twrp_redwood-bp2a-eng
 m vendorramdisk
 ```
 
-Don't flash a `vendor_boot.img` from `out/`: it has no dtb and modules.
+This makes `out/target/product/redwood/vendor_ramdisk.img`, which goes into the ROM's image below. Don't flash a `vendor_boot.img` from `out/`: it has no dtb and modules.
 
 ## Make the image
 
