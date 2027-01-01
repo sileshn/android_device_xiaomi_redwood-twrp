@@ -1,0 +1,62 @@
+From f39c090e62f4248bbe8ab5ff10e2ee80381b369c Mon Sep 17 00:00:00 2001
+From: Silesh K Nair <sileshn@gmail.com>
+Date: Fri, 1 Jan 2027 06:55:26 +0000
+Subject: [PATCH 5/5] gui2: Keep the screen on during an operation
+
+The screen timed out in the middle of an install, a backup or a wipe. Treat
+it as used as long as an operation runs; the power key still turns it off.
+
+Scripts, like those of adb reboot sideload, count as an operation as well now.
+They did in the old GUI.
+---
+ gui2/backend/twrp_screen_backend.cpp | 3 +++
+ twrp.cpp                             | 5 ++++-
+ 2 files changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/gui2/backend/twrp_screen_backend.cpp b/gui2/backend/twrp_screen_backend.cpp
+index 4bea81b..f63c2ed 100644
+--- a/gui2/backend/twrp_screen_backend.cpp
++++ b/gui2/backend/twrp_screen_backend.cpp
+@@ -19,6 +19,7 @@
+ #include "twrp_functions.hpp"
+ #include "twrp_operation.h"
+ #include "twrpminui/minui.h"
++#include "variables.h"
+ 
+ namespace gui2_backend {
+ namespace {
+@@ -152,6 +153,8 @@ void twrp_screen_backend::setTimer() {
+ 
+ void twrp_screen_backend::checkForTimeout() {
+ #ifndef TW_NO_SCREEN_TIMEOUT
++  // Keep the screen on during an operation. The power key still turns it off.
++  if (!is_screen_off() && DataManager::GetIntValue(TW_ACTION_BUSY) != 0) resetTimerAndUnblank();
+   const int sleepTimer = DataManager::GetIntValue("tw_screen_timeout_secs");
+   timespec curTime, diff;
+   clock_gettime(CLOCK_MONOTONIC, &curTime);
+diff --git a/twrp.cpp b/twrp.cpp
+index 94f9074..f28816d 100644
+--- a/twrp.cpp
++++ b/twrp.cpp
+@@ -51,6 +51,7 @@
+ #include "gui2/backend/twrp_hardware_settings.h"
+ #include "gui2/backend/backlight_controller.h"
+ #include "gui2/backend/twrp_log_export_backend.h"
++#include "gui2/backend/twrp_operation.h"
+ #include "gui2/backend/twrp_reboot_backend.h"
+ #include "gui2/backend/twrp_screen_backend.h"
+ #include "gui2/backend/twrp_settings_store.h"
+@@ -440,7 +441,9 @@ class twrp_startup_backend final : public gui2_backend::startup_backend, public
+ 
+ 	void run_script() override {
+ 		set_pause(gui2_backend::startup_pause::SCRIPT);
+-		OpenRecoveryScript::Run_OpenRecoveryScript_Action();
++		gui2_backend::operation_start("OpenRecoveryScript");
++		const int status = OpenRecoveryScript::Run_OpenRecoveryScript_Action();
++		gui2_backend::operation_end(status);
+ 		set_pause(gui2_backend::startup_pause::NONE);
+ 	}
+ 
+-- 
+2.34.1
+

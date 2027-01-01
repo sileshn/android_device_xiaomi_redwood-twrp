@@ -64,7 +64,7 @@ They go to `Backups` on internal storage instead of `TWRP`, which apps look for 
 
 ## Sideload
 
-`adb reboot sideload` and `adb reboot sideload-auto-reboot` go straight to the sideload, as in Lineage recovery. The latter reboots when it succeeded.
+`adb reboot sideload` and `adb reboot sideload-auto-reboot` go straight to the sideload, as in Lineage recovery. The latter reboots when it succeeded. The screen stays on during an install, backup or other operation.
 
 ## Credits
 

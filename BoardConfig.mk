@@ -11,10 +11,13 @@ BUILD_BROKEN_ELF_PREBUILT_PRODUCT_COPY_FILES := true
 
 # Patches for the TWRP source. repo sync drops them, and without them TWRP
 # would keep its backups in /sdcard/TWRP, which apps check for, ignore adb
-# reboot sideload, and offer tools that break vendor_boot.
+# reboot sideload or not reboot after it, offer tools that break vendor_boot, and
+# turn the screen off during an install.
 ifneq ($(shell grep -sq 'define TW_RECOVERY_NAME  *"Backups"' bootable/recovery/variables.h && \
     grep -sq kSideloadAutoReboot bootable/recovery/startup/startup_args.cpp && \
-    grep -sq 'flash a whole image instead' bootable/recovery/twrpRepacker.cpp && echo ok),ok)
+    grep -sq 'flash a whole image instead' bootable/recovery/twrpRepacker.cpp && \
+    grep -sq 'This installs the zip too' bootable/recovery/openrecoveryscript.cpp && \
+    grep -sq 'Keep the screen on during' bootable/recovery/gui2/backend/twrp_screen_backend.cpp && echo ok),ok)
 $(error bootable/recovery is not fully patched, run $(DEVICE_PATH)/patches/apply.sh)
 endif
 

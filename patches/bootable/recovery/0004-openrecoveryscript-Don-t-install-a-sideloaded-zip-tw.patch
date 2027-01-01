@@ -1,0 +1,44 @@
+From 1af9b85afe27a8d6b463f351784c19748c6f6006 Mon Sep 17 00:00:00 2001
+From: Silesh K Nair <sileshn@gmail.com>
+Date: Fri, 1 Jan 2027 06:55:26 +0000
+Subject: [PATCH 4/5] openrecoveryscript: Don't install a sideloaded zip twice
+
+twrp_sideload() installs the zip itself since minadbd sends the install
+command. Installing it again afterwards failed, as the zip is gone by then.
+So the sideload command always counted as failed, and a script stopped there:
+adb reboot sideload-auto-reboot didn't reboot at the end.
+---
+ openrecoveryscript.cpp | 9 +--------
+ 1 file changed, 1 insertion(+), 8 deletions(-)
+
+diff --git a/openrecoveryscript.cpp b/openrecoveryscript.cpp
+index 0bafef1..8370f18 100755
+--- a/openrecoveryscript.cpp
++++ b/openrecoveryscript.cpp
+@@ -375,22 +375,15 @@ int OpenRecoveryScript::run_script_file(void) {
+ 				DataManager::SetValue("tw_action_text2", gui2_console::text("sideload"));
+ 				install_cmd = -1;
+ 
+-				int wipe_cache = 0;
+-				string result;
+-
+ 				gui2_console::info("start_sideload");
+ 
+ 				Device::BuiltinAction reboot_action = Device::REBOOT_BOOTLOADER;
++				// This installs the zip too, and it's gone afterwards
+ 				ret_val = twrp_sideload("/", &reboot_action);
+ 				if (ret_val != 0) {
+ 					if (ret_val == -2)
+ 						gui2_console::log_error("need_new_adb");
+ 					ret_val = 1; // failure
+-				} else if (TWinstall_zip(FUSE_SIDELOAD_HOST_PATHNAME, &wipe_cache) == 0) {
+-					if (wipe_cache)
+-						PartitionManager.WipeByPath("/cache");
+-				} else {
+-					ret_val = 1; // failure
+ 				}
+ 				PartitionManager.UnlockBlockPartitions();
+ 				PartitionManager.UpdateSystemDetails();
+-- 
+2.34.1
+
