@@ -24,7 +24,6 @@ repo sync -c -j8 --no-tags
 # After each sync
 device/xiaomi/redwood/patches/apply.sh
 
-export ALLOW_MISSING_DEPENDENCIES=true
 . build/envsetup.sh
 lunch twrp_redwood-bp2a-eng
 m vendorramdisk

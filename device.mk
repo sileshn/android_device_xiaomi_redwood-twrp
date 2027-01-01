@@ -15,6 +15,9 @@ PRODUCT_SHIPPING_API_LEVEL := 31
 PRODUCT_PACKAGES += \
     android.hardware.boot-service.qti.redwood.recovery
 
+# OTA: this tree makes no OTA package, and has no kernel to put into one
+PRODUCT_OTA_ENFORCE_VINTF_KERNEL_REQUIREMENTS := false
+
 # Partitions
 PRODUCT_USE_DYNAMIC_PARTITIONS := true
 
