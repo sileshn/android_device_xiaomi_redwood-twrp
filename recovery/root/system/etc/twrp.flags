@@ -4,7 +4,8 @@
 /dtbo              emmc    /dev/block/bootdevice/by-name/dtbo                flags=display="DTBO";backup=1;slotselect;flashimg
 /vbmeta            emmc    /dev/block/bootdevice/by-name/vbmeta              flags=display="VBMeta";backup=1;slotselect;flashimg
 /vbmeta_system     emmc    /dev/block/bootdevice/by-name/vbmeta_system       flags=display="VBMeta System";backup=1;slotselect;flashimg
-/persist           ext4    /dev/block/bootdevice/by-name/persist             flags=display="Persist"
+# TWRP keeps its settings in here
+/mnt/vendor/persist ext4  /dev/block/bootdevice/by-name/persist             flags=display="Persist"
 /persist_image     emmc    /dev/block/bootdevice/by-name/persist             flags=display="Persist Image";backup=1
 /modem_image       emmc    /dev/block/bootdevice/by-name/modem               flags=display="Modem";backup=1;slotselect;flashimg
 /bluetooth_image   emmc    /dev/block/bootdevice/by-name/bluetooth           flags=display="Bluetooth";backup=1;slotselect;flashimg
