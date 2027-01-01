@@ -11,6 +11,9 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/emulated_storage.mk)
 # API
 PRODUCT_SHIPPING_API_LEVEL := 31
 
+# ART: not in recovery. The default needs a kernel to look at, which isn't here
+PRODUCT_ENABLE_UFFD_GC := false
+
 # Boot control
 PRODUCT_PACKAGES += \
     android.hardware.boot-service.qti.redwood.recovery
