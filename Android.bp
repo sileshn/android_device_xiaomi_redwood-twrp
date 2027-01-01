@@ -1,0 +1,63 @@
+//
+// SPDX-FileCopyrightText: The LineageOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+soong_namespace {
+}
+
+// The QTI boot HAL, as the ROM's own recovery uses it: besides the misc
+// partition it switches the GPT attributes and the UFS boot LUN. Built from
+// LineageOS' hardware/qcom-caf/bootctrl (lineage-23.2-caf).
+cc_library_headers {
+    name: "redwood_ufs_headers",
+    vendor: true,
+    recovery_available: true,
+    export_include_dirs: ["kernel-headers"],
+}
+
+cc_library_static {
+    name: "libgptutils.redwood",
+    vendor: true,
+    recovery_available: true,
+    srcs: [
+        "gpt-utils/gpt-utils.cpp",
+        "gpt-utils/recovery-ufs-bsg.cpp",
+    ],
+    export_include_dirs: ["gpt-utils"],
+    header_libs: ["redwood_ufs_headers"],
+    shared_libs: [
+        "libcutils",
+        "liblog",
+        "libz",
+    ],
+    cflags: ["-D_BSG_FRAMEWORK_KERNEL_HEADERS"],
+}
+
+cc_binary {
+    name: "android.hardware.boot-service.qti.redwood.recovery",
+    recovery: true,
+    relative_install_path: "hw",
+    defaults: ["libboot_control_defaults"],
+    local_include_dirs: ["bootctrl"],
+    srcs: [
+        "bootctrl/BootControl.cpp",
+        "bootctrl/libboot_control_qti.cpp",
+        "bootctrl/main.cpp",
+    ],
+    shared_libs: [
+        "android.hardware.boot-V1-ndk",
+        "android.hardware.boot@1.1",
+        "libbase",
+        "libbinder_ndk",
+        "libcutils",
+        "liblog",
+        "libz",
+    ],
+    static_libs: [
+        "libboot_control",
+        "libbootloader_message_vendor",
+        "libfstab",
+        "libgptutils.redwood",
+    ],
+}
