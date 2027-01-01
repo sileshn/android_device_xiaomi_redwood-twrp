@@ -1,0 +1,3 @@
+<!-- libvintf reads the fragments in manifest/ only if this file exists -->
+<manifest version="1.0" type="framework">
+</manifest>

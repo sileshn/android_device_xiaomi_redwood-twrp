@@ -1,0 +1,7 @@
+<!-- type framework, not device: the base manifest next to it is a framework one -->
+<manifest version="1.0" type="framework">
+    <hal format="aidl">
+        <name>android.hardware.boot</name>
+        <fqname>IBootControl/default</fqname>
+    </hal>
+</manifest>

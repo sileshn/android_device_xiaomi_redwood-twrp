@@ -1,0 +1,12 @@
+# Crypto, as in the ROM's vendor.prop
+ro.crypto.dm_default_key.options_format.version=2
+ro.crypto.volume.metadata.method=dm-default-key
+vendor.gatekeeper.disable_spu=true
+
+# Keymaster HAL of the blobs (see TW_FORCE_KEYMASTER_VER)
+keymaster_ver=4.1
+
+# USB
+ro.recovery.usb.vid=18D1
+ro.recovery.usb.adb.pid=D001
+ro.recovery.usb.fastboot.pid=4EE0

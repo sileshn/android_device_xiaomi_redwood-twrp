@@ -1,0 +1,56 @@
+# TWRP device tree for the POCO X5 Pro 5G / Redmi Note 12 Pro Speed (redwood)
+
+For Android 17 ROMs, based on [TWRP-Test](https://github.com/TWRP-Test/platform_manifest_twrp_aosp)'s `twrp-16.0`, the newest TWRP base there is.
+
+## How it works
+
+Redwood has no recovery partition: recovery shares the ramdisk in `vendor_boot` with the kernel modules and the files a normal boot needs. So this tree has no kernel and only builds that ramdisk. `tools/mktwrp.py` then puts it into the `vendor_boot.img` of the ROM you run:
+
+- cmdline, dtb, modules and first stage files stay the ROM's, so the same TWRP build works with the 5.4 and the 6.18 kernel
+- `boot` isn't touched: the ROM's kernel, and root in it, stay
+- TWRP gets the ROM's OS version and security patch levels, which Keymaster needs to decrypt `/data`
+
+The image only fits the ROM build it was made from. Make a new one after each ROM update, which overwrites `vendor_boot` anyway.
+
+## Build
+
+```bash
+mkdir -p ~/android/twrp && cd ~/android/twrp
+repo init --depth=1 -u https://github.com/TWRP-Test/platform_manifest_twrp_aosp.git -b twrp-16.0
+repo sync -c -j8 --no-tags
+
+# This tree goes to device/xiaomi/redwood
+
+export ALLOW_MISSING_DEPENDENCIES=true
+. build/envsetup.sh
+lunch twrp_redwood-bp2a-eng
+m vendorramdisk
+```
+
+Don't flash a `vendor_boot.img` from `out/`: it has no dtb and modules.
+
+## Make the image
+
+```bash
+device/xiaomi/redwood/tools/mktwrp.py /path/to/rom/vendor_boot.img -o twrp-vendor_boot.img
+```
+
+The ROM's `vendor_boot.img` comes from its build output or the `payload.bin` of its zip.
+
+## Install
+
+```bash
+fastboot getvar current-slot
+fastboot flash vendor_boot_<slot> twrp-vendor_boot.img
+fastboot reboot recovery
+```
+
+To go back, flash the ROM's own `vendor_boot.img` the same way.
+
+## Credits
+
+- [brigudav](https://github.com/brigudav/android_device_xiaomi_redwood_twrp): the first redwood TWRP tree and its set of crypto blobs
+- [menzpro8-alt](https://github.com/menzpro8-alt/device_xiaomi_redwood-ofox): OrangeFox for redwood, UFS headers
+- [EzerXDA](https://github.com/EzerXDA/ofox_xpeng): decryption with Keymaster 4.1 on the `twrp-16.0` base
+- [LineageOS](https://github.com/LineageOS/android_hardware_qcom_bootctrl): the QTI boot control HAL
+- TeamWin and TWRP-Test
